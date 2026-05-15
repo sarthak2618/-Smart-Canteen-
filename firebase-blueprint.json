@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "Stall": {
+      "title": "Stall",
+      "description": "A food stall in the canteen",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "image": { "type": "string" },
+        "isOpen": { "type": "boolean" },
+        "estimatedTime": { "type": "string" },
+        "cuisine": { "type": "string" },
+        "rating": { "type": "number" }
+      },
+      "required": ["name", "isOpen"]
+    },
+    "MenuItem": {
+      "title": "Menu Item",
+      "description": "An item available for purchase at a stall",
+      "type": "object",
+      "properties": {
+        "stallId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "image": { "type": "string" },
+        "isAvailable": { "type": "boolean" },
+        "category": { "type": "string" },
+        "isVeg": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["stallId", "name", "price", "isAvailable"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer order",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "status": { "enum": ["pending", "preparing", "ready", "delivered", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "stallId": { "type": "string" },
+        "tokenNumber": { "type": "string" }
+      },
+      "required": ["userId", "items", "total", "status", "stallId"]
+    },
+    "Traffic": {
+      "title": "Traffic",
+      "description": "Real-time crowd traffic data",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "count": { "type": "number" },
+        "location": { "type": "string" },
+        "occupancyLevel": { "enum": ["low", "moderate", "high", "full"] }
+      },
+      "required": ["timestamp", "count", "occupancyLevel"]
+    },
+    "Inventory": {
+      "title": "Inventory",
+      "description": "Ingredient or item stocks",
+      "type": "object",
+      "properties": {
+        "stallId": { "type": "string" },
+        "itemName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "lowStockThreshold": { "type": "number" },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      },
+      "required": ["stallId", "itemName", "quantity"]
+    }
+  },
+  "firestore": {
+    "stalls": {
+      "schema": "Stall",
+      "description": "Collection of food stalls"
+    },
+    "menu_items": {
+      "schema": "MenuItem",
+      "description": "Collection of all menu items across all stalls"
+    },
+    "orders": {
+      "schema": "Order",
+      "description": "Collection of student orders"
+    },
+    "traffic_data": {
+      "schema": "Traffic",
+      "description": "Real-time canteen traffic tracking"
+    },
+    "inventory": {
+      "schema": "Inventory",
+      "description": "Stall-specific inventory tracking"
+    }
+  }
+}

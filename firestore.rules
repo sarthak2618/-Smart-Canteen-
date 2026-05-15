@@ -1,0 +1,113 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      // In this environment, we trust this specific email as the master admin
+      return isEmailVerified() && request.auth.token.email == "sarthakbarhate26@gmail.com";
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Stalls ---
+    function isValidStall(data) {
+      return data.keys().hasAll(['name', 'isOpen']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.isOpen is bool &&
+             (data.get('description', '') is string && data.get('description', '').size() <= 500) &&
+             (data.get('cuisine', '') is string && data.get('cuisine', '').size() <= 50);
+    }
+
+    match /stalls/{stallId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidStall(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // --- Menu Items ---
+    function isValidMenuItem(data) {
+      return data.keys().hasAll(['stallId', 'name', 'price', 'isAvailable']) &&
+             data.stallId is string && isValidId(data.stallId) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.price is number && data.price >= 0 &&
+             data.isAvailable is bool &&
+             (data.get('description', '') is string && data.get('description', '').size() <= 1000) &&
+             (data.get('category', '') is string && data.get('category', '').size() <= 50);
+    }
+
+    match /menu_items/{itemId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidMenuItem(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // --- Orders ---
+    function isValidOrder(data) {
+      return data.keys().hasAll(['userId', 'items', 'total', 'status', 'stallId']) &&
+             data.userId == request.auth.uid &&
+             data.items is list && data.items.size() > 0 &&
+             data.total is number && data.total >= 0 &&
+             data.status in ['pending', 'preparing', 'ready', 'delivered', 'cancelled'] &&
+             data.stallId is string && isValidId(data.stallId);
+    }
+
+    match /orders/{orderId} {
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified() && isValidOrder(incoming()) && incoming().status == 'pending';
+      allow update: if isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+    }
+
+    // --- Traffic Data ---
+    function isValidTraffic(data) {
+      return data.keys().hasAll(['timestamp', 'count', 'occupancyLevel']) &&
+             data.timestamp is timestamp &&
+             data.count is number &&
+             data.occupancyLevel in ['low', 'moderate', 'high', 'full'];
+    }
+
+    match /traffic_data/{dataId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidTraffic(incoming());
+    }
+
+    // --- Inventory ---
+    function isValidInventory(data) {
+      return data.keys().hasAll(['stallId', 'itemName', 'quantity']) &&
+             data.stallId is string && isValidId(data.stallId) &&
+             data.itemName is string && data.itemName.size() <= 100 &&
+             data.quantity is number && data.quantity >= 0;
+    }
+
+    match /inventory/{itemId} {
+      allow read: if isAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/stalls/$(resource.data.stallId))); 
+      allow create, update: if isAdmin() && isValidInventory(incoming());
+      allow delete: if isAdmin();
+    }
+  }
+}

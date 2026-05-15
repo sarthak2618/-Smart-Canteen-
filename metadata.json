@@ -1,0 +1,6 @@
+{
+  "name": "Canteen Wala",
+  "description": "A real-time canteen monitoring system featuring live crowd tracking, occupancy analytics, and sensor telemetry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
